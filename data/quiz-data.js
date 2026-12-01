@@ -1,8 +1,8 @@
 
 const quizData = {
   "settings": {
-    "topic": "Your Quiz Title",
-    "totalTimeSec": 1200,
+    "topic": "Polity",
+    "totalTimeSec": 12,
     "negativeMarkPerWrong": 0.25,
     "correctMarkPerRight": 1
   },
