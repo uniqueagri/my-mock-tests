@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz Admin</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--p:#6a5af9;--bg:#f4f7fc;--s:#fff;--t:#212529;--b:#dfe3ec;--d:#e63946;--g:#20c997}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--p);color:#fff;padding:12px 16px;font-weight:700;position:sticky;top:0;z-index:5}
+nav{display:flex;gap:6px;padding:10px;overflow-x:auto;background:var(--s);border-bottom:1px solid var(--b)}
+nav button{border:0;background:#eef;padding:8px 14px;border-radius:20px;font-weight:600;white-space:nowrap}
+nav button.on{background:var(--p);color:#fff}
+main{max-width:820px;margin:0 auto;padding:12px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
+input,textarea,select{width:100%;padding:8px;border:1px solid var(--b);border-radius:8px;font:inherit}
+textarea{min-height:80px}
+button.b{border:0;background:var(--p);color:#fff;padding:9px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+button.b.r{background:var(--d)}button.b.g{background:var(--g)}button.b.l{background:#e8e9f5;color:var(--t)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.q{display:flex;gap:8px;align-items:flex-start;cursor:pointer}.q small{color:#777}
+.q .n{font-weight:700;color:var(--p);min-width:34px}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.colors div{border:1px solid var(--b);border-radius:8px;padding:6px}.colors input{height:36px;padding:2px}
+#modal{position:fixed;inset:0;background:#0008;display:none;overflow:auto;z-index:9;padding:10px}
+#modal .card{max-width:720px;margin:20px auto}
+#msg{position:fixed;bottom:12px;left:12px;right:12px;background:#222;color:#fff;padding:10px;border-radius:8px;display:none;z-index:20}
+.pv{padding:14px;border-radius:12px;color:#fff;margin-top:8px}
+</style></head><body>
+<header>⚙️ Quiz Admin</header>
+<nav id="nav"></nav>
+<main id="main"><p>Loading…</p></main>
+<div id="modal"><div class="card" id="mbody"></div></div>
+<div id="msg"></div>
+<script>
+let Q={settings:{},questions:[]},SITE={},THEME={},tab='questions',filter='',page=0,PER=25;
+const COLORS=[['primary','Main colour'],['secondary','Dark accent'],['accent','Highlight'],['success','Correct / green'],['danger','Wrong / red'],['warning','Warning'],['primary-soft','Soft (dark mode)'],['bg-light','Page bg (light)'],['bg-dark','Page bg (dark)'],['surface-light','Cards (light)'],['surface-dark','Cards (dark)']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',3500)}
+async function load(){
+  try{
+    const g=async f=>(await fetch('data/'+f+'?'+Date.now())).text();
+    Q=new Function(await g('quiz-data.js')+';return quizData')();
+    SITE=new Function((await g('site-config.js'))+';return window.SITE')();
+    const css=await g('theme.css');THEME={};
+    css.replace(/--([\w-]+):\s*(#[0-9a-fA-F]{3,8})/g,(_,k,v)=>THEME[k]=v);
+  }catch(e){msg('Could not load data files: '+e.message)}
+  nav();render();
+}
+function nav(){$('nav').innerHTML=[['questions','Questions'],['settings','Settings'],['theme','Theme'],['publish','Publish']].map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="tab='${k}';nav();render()">${l}</button>`).join('')}
+function render(){({questions:rQ,settings:rS,theme:rT,publish:rP})[tab]()}
+function rQ(){
+  const f=filter.toLowerCase();
+  const list=Q.questions.map((q,i)=>[q,i]).filter(([q])=>!f||(q.text+q.options.join(' ')).toLowerCase().includes(f));
+  const pages=Math.max(1,Math.ceil(list.length/PER));if(page>=pages)page=pages-1;
+  $('main').innerHTML=`<div class="card"><div class="row"><input id="sf" placeholder="Search ${Q.questions.length} questions…" value="${esc(filter)}"><button class="b" onclick="edit(-1)">+ Add</button><button class="b l" onclick="importQ()">Import</button></div></div>`+
+  (Q.questions.length?'':'<div class="card">No questions yet. Tap <b>+ Add</b> or <b>Import</b>. Set time &amp; marks in the Settings tab.</div>')+list.slice(page*PER,page*PER+PER).map(([q,i])=>`<div class="card q" onclick="edit(${i})"><span class="n">${i+1}</span><div>${esc(q.text.replace(/<br\s*\/?>/g,' ').slice(0,160))}<br><small>✔ ${esc((q.options[q.correctIndex]||'').slice(0,70))}</small></div></div>`).join('')+
+  `<div class="row"><button class="b l" onclick="page--;render()" ${page<1?'disabled':''}>◀</button><span style="text-align:center">Page ${page+1}/${pages}</span><button class="b l" onclick="page++;render()" ${page>=pages-1?'disabled':''}>▶</button></div>`;
+  $('sf').oninput=e=>{filter=e.target.value;page=0;const p=e.target.selectionStart;rQ();$('sf').focus();$('sf').setSelectionRange(p,p)};
+}
+function edit(i){
+  const q=i<0?{text:'',options:['','','',''],correctIndex:0,explanation:'',reference:''}:Q.questions[i];
+  $('mbody').innerHTML=`<b>${i<0?'New question':'Question '+(i+1)}</b>
+  <label>Question (HTML allowed, e.g. &lt;br&gt;)</label><textarea id="qt">${esc(q.text)}</textarea>
+  ${q.options.map((o,k)=>`<label>Option ${k+1}</label><input class="qo" value="${esc(o)}">`).join('')}
+  <label>Correct option</label><select id="qc">${q.options.map((_,k)=>`<option value="${k}" ${k==q.correctIndex?'selected':''}>Option ${k+1}</option>`).join('')}</select>
+  <label>Explanation</label><textarea id="qe">${esc(q.explanation)}</textarea>
+  <label>Reference (optional)</label><input id="qr" value="${esc(q.reference)}">
+  <div class="row" style="margin-top:12px"><button class="b g" onclick="saveQ(${i})">Save</button><button class="b l" onclick="$('modal').style.display='none'">Cancel</button>${i>=0?`<button class="b r" onclick="delQ(${i})">Delete</button>`:''}</div>`;
+  $('modal').style.display='block';
+}
+function saveQ(i){
+  const q={text:$('qt').value,options:[...document.querySelectorAll('.qo')].map(x=>x.value),correctIndex:+$('qc').value,explanation:$('qe').value,reference:$('qr').value};
+  if(!q.text.trim()||q.options.some(o=>!o.trim()))return msg('Question and all 4 options are required');
+  if(i<0){q.originalNumber=Q.questions.length+1;Q.questions.push(q)}else Q.questions[i]={...Q.questions[i],...q};
+  $('modal').style.display='none';render();msg('Saved (not published yet — go to Publish)');
+}
+function delQ(i){if(confirm('Delete question '+(i+1)+'?')){Q.questions.splice(i,1);Q.questions.forEach((q,k)=>q.originalNumber=k+1);$('modal').style.display='none';render()}}
+function importQ(){
+  $('mbody').innerHTML=`<b>Import questions</b><p style="font-size:13px">Paste a JSON array of questions (same format: text, options[4], correctIndex, explanation) or a full quiz-data.js file.</p><textarea id="imp" style="min-height:200px"></textarea>
+  <div class="row"><button class="b g" onclick="doImp(false)">Append</button><button class="b r" onclick="doImp(true)">Replace all</button><button class="b l" onclick="$('modal').style.display='none'">Cancel</button></div>`;
+  $('modal').style.display='block';
+}
+function doImp(rep){
+  try{let t=$('imp').value.trim(),a;
+    if(t.startsWith('const'))a=new Function(t+';return quizData')().questions;else{a=JSON.parse(t);if(a.questions)a=a.questions}
+    if(!Array.isArray(a)||a.some(q=>!q.text||!Array.isArray(q.options)||q.correctIndex==null))throw Error('Invalid format');
+    a=a.map(q=>({reference:'',explanation:'',...q}));
+    if(rep&&!confirm('Replace all '+Q.questions.length+' questions?'))return;
+    Q.questions=rep?a:Q.questions.concat(a);Q.questions.forEach((q,k)=>q.originalNumber=k+1);
+    $('modal').style.display='none';render();msg(a.length+' questions imported');
+  }catch(e){msg('Import failed: '+e.message)}
+}
+function rS(){
+  const s=Q.settings;
+  $('main').innerHTML=`<div class="card"><b>Quiz</b>
+  <label>Topic / title</label><input id="s1" value="${esc(s.topic)}">
+  <label>Total time (minutes)</label><input id="s2" type="number" value="${Math.round((s.totalTimeSec||1200)/60)}">
+  <label>Marks per correct answer</label><input id="s7" type="number" step="0.25" min="0.25" value="${s.correctMarkPerRight||1}">
+  <label>Negative mark per wrong answer (0 = none)</label><input id="s3" type="number" step="0.01" min="0" value="${s.negativeMarkPerWrong??0}"></div>
+  <div class="card"><b>Branding</b>
+  <label>Site name</label><input id="s4" value="${esc(SITE.brand)}">
+  <label>Tagline (shown in PDF result)</label><input id="s5" value="${esc(SITE.tagline)}">
+  <label>Browser tab title</label><input id="s6" value="${esc(SITE.pageTitle)}"></div>
+  <button class="b g" onclick="saveS()">Apply</button>`;
+}
+function saveS(){
+  Q.settings={...Q.settings,topic:$('s1').value,totalTimeSec:Math.round($('s2').value*60),negativeMarkPerWrong:+$('s3').value,correctMarkPerRight:+$('s7').value||1};
+  SITE={brand:$('s4').value,tagline:$('s5').value,pageTitle:$('s6').value};msg('Applied (not published yet — go to Publish)');
+}
+function rT(){
+  $('main').innerHTML=`<div class="card"><b>Colours</b><div class="colors">${COLORS.map(([k,l])=>`<div><small>${l}</small><input type="color" id="c_${k}" value="${(THEME[k]||'#000000').slice(0,7)}"></div>`).join('')}</div>
+  <div class="pv" id="pv">Preview — buttons &amp; header use the main colour</div>
+  <div class="row" style="margin-top:10px"><button class="b l" onclick="resetT()">Reset to default</button></div></div>`;
+  COLORS.forEach(([k])=>$('c_'+k).oninput=e=>{THEME[k]=e.target.value;pv()});pv();
+}
+function pv(){$('pv').style.background=`linear-gradient(135deg,${THEME.primary},${THEME.accent})`}
+function resetT(){Object.assign(THEME,{primary:'#6a5af9',secondary:'#5041d5',accent:'#f72585',success:'#20c997',danger:'#e63946',warning:'#ffb703','primary-soft':'#a99fff','bg-light':'#f4f7fc','bg-dark':'#161925','surface-light':'#ffffff','surface-dark':'#232a40'});rT()}
+const files=()=>({'data/quiz-data.js':'const quizData = '+JSON.stringify(Q,null,2)+';\n','data/site-config.js':'window.SITE = '+JSON.stringify(SITE,null,2)+';\n','data/theme.css':':root {\n'+Object.entries(THEME).map(([k,v])=>`  --${k}: ${v};`).join('\n')+'\n}\n'});
+function rP(){
+  const g=JSON.parse(localStorage.getItem('gh')||'{}');
+  $('main').innerHTML=`<div class="card"><b>Publish to your live site</b><p style="font-size:13px">Saves your changes to GitHub; the site updates in about a minute. Use a fine-grained token with “Contents: read &amp; write” on this one repo. The token stays only in this browser, and only the token holder can change the site.</p>
+  <label>GitHub user / org</label><input id="g1" value="${esc(g.o)}"><label>Repository</label><input id="g2" value="${esc(g.r)}">
+  <label>Branch</label><input id="g3" value="${esc(g.b||'main')}"><label>Token</label><input id="g4" type="password" value="${esc(g.t)}">
+  <div class="row" style="margin-top:10px"><button class="b g" onclick="gh()">Publish</button></div></div>
+  <div class="card"><b>Or download files</b><p style="font-size:13px">Replace the files in your <code>data/</code> folder manually.</p><button class="b l" onclick="dl()">Download 3 files</button> <button class="b l" onclick="bk()">Backup (JSON)</button></div>`;
+}
+function dl(){Object.entries(files()).forEach(([n,c],i)=>setTimeout(()=>save(n.split('/')[1],c),i*400))}
+function bk(){save('quiz-backup.json',JSON.stringify(Q,null,2))}
+function save(n,c){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c]));a.download=n;a.click()}
+const b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(r)};
+async function gh(){
+  const g={o:$('g1').value.trim(),r:$('g2').value.trim(),b:$('g3').value.trim()||'main',t:$('g4').value.trim()};
+  localStorage.setItem('gh',JSON.stringify(g));
+  const H={Authorization:'Bearer '+g.t,Accept:'application/vnd.github+json'};
+  try{
+    for(const [path,content] of Object.entries(files())){
+      const u=`https://api.github.com/repos/${g.o}/${g.r}/contents/${path}`;
+      const cur=await fetch(u+'?ref='+g.b,{headers:H});const sha=cur.ok?(await cur.json()).sha:undefined;
+      const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:'Update '+path+' via admin',content:b64(content),branch:g.b,sha})});
+      if(!r.ok)throw Error(path+': '+((await r.json()).message||r.status));
+    }
+    msg('✅ Published! Live site updates in ~1 minute.');
+  }catch(e){msg('Publish failed: '+e.message)}
+}
+load();
+</script></body></html>
