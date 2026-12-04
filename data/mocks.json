@@ -10,9 +10,16 @@
     },
     {
       "id": "test-demo",
-      "title": "Test Demo",
+      "title": "Test Demo1",
       "tag": "#testdemo",
       "file": "mock-test-demo.js",
+      "active": true
+    },
+    {
+      "id": "test-demo2",
+      "title": "Test Demo2",
+      "tag": "#testdemo2",
+      "file": "mock-test-demo2.js",
       "active": true
     }
   ]
