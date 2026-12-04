@@ -1,5 +1,5 @@
 window.SITE = {
-  "brand": "",
+  "brand": "ExamForge",
   "tagline": "",
-  "pageTitle": ""
+  "pageTitle": "ExamForge"
 };
