@@ -6568,13 +6568,31 @@ document.getElementById('fontResetBtn').addEventListener('click', function() {
 });
 </script>
   <script>
-  // Empty quiz guard: no questions yet -> block Start with a friendly message
-  (function(){ if(quizData.questions.length) return;
-    function stop(e){ e.stopImmediatePropagation(); e.preventDefault();
-      if(window.Swal) Swal.fire({icon:'info',title:'No questions yet',text:'Add questions from admin.html first.'}); else alert('No questions yet. Add questions from admin.html first.'); }
-    var b=document.getElementById('startQuizBtn'); if(b) b.addEventListener('click',stop,true);
-    var l=document.getElementById('pageLoadingScreen'); if(l) l.style.display='none';
-  })();
+  // Empty quiz guard
+window.EXAMFORGE_READY.then(function () {
+  if (quizData.questions.length) return;
+
+  function stop(e) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+
+    if (window.Swal) {
+      Swal.fire({
+        icon: 'info',
+        title: 'No questions yet',
+        text: 'Add questions from admin.html first.'
+      });
+    } else {
+      alert('No questions yet. Add questions from admin.html first.');
+    }
+  }
+
+  var b = document.getElementById('startQuizBtn');
+  if (b) b.addEventListener('click', stop, true);
+
+  var l = document.getElementById('pageLoadingScreen');
+  if (l) l.style.display = 'none';
+});
 </script>
 </body>
 </html>
