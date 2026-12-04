@@ -3096,7 +3096,12 @@ body.dark-mode .q-tile.current {
     </script>
     <!-- Gate JS removed — free/open version -->
     <script src="data/site-config.js"></script>
-    <script src="data/quiz-data.js"></script>
+    <script src="data/mock-loader.js"></script>
+<script>
+window.EXAMFORGE_READY = window.loadSelectedMock();
+</script>
+<script>
+window.EXAMFORGE_READY.then(function () {
     <script>
       
 
