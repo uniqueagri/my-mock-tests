@@ -6561,9 +6561,11 @@ document.getElementById('fontResetBtn').addEventListener('click', function() {
   }); // End of mock loading
     </script>
   <script>
-  // Apply branding from data/site-config.js
-  (function(){ var b=document.getElementById('brandName'); if(b&&window.SITE) b.textContent=SITE.brand;
-    if(window.SITE&&SITE.pageTitle) document.title=SITE.pageTitle; })();
+  window.EXAMFORGE_READY.then(function () {
+  var b = document.getElementById('brandName');
+  if (b && window.SITE) b.textContent = SITE.brand;
+  if (window.SITE && SITE.pageTitle) document.title = SITE.pageTitle;
+});
 </script>
   <script>
   // Empty quiz guard: no questions yet -> block Start with a friendly message
