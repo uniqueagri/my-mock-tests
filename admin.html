@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExamForge Admin</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--p:#6a5af9;--bg:#f4f7fc;--s:#fff;--t:#212529;--b:#dfe3ec;--d:#e63946;--g:#20c997}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--p);color:#fff;padding:13px 16px;font-weight:700;position:sticky;top:0;z-index:5}
+nav{display:flex;gap:6px;padding:10px;overflow-x:auto;background:var(--s);border-bottom:1px solid var(--b)}
+nav button{border:0;background:#eef;padding:8px 14px;border-radius:20px;font-weight:600;white-space:nowrap}
+nav button.on{background:var(--p);color:#fff}
+main{max-width:900px;margin:0 auto;padding:12px}
+.card{background:var(--s);border:1px solid var(--b);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 3px}
+input,textarea,select{width:100%;padding:9px;border:1px solid var(--b);border-radius:8px;font:inherit;background:white;color:#222}
+textarea{min-height:90px}button.b{border:0;background:var(--p);color:#fff;padding:9px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+button.b.r{background:var(--d)}button.b.g{background:var(--g);color:#092c24}button.b.l{background:#e8e9f5;color:var(--t)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.small{font-size:12px;color:#666}.mock{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.q{display:flex;gap:8px;align-items:flex-start}.q .n{font-weight:700;color:var(--p);min-width:30px}
+#modal{position:fixed;inset:0;background:#0008;display:none;overflow:auto;z-index:9;padding:10px}
+#modal .card{max-width:720px;margin:20px auto}
+#msg{position:fixed;bottom:12px;left:12px;right:12px;background:#222;color:#fff;padding:10px;border-radius:8px;display:none;z-index:20}
+.pill{font-size:11px;padding:2px 7px;border-radius:20px;background:#e8e9f5}
+hr{border:0;border-top:1px solid var(--b);margin:12px 0}
+</style>
+</head>
+<body>
+<header>⚙️ ExamForge — Admin Panel</header>
+<nav id="nav"></nav>
+<main id="main"><p>Loading ExamForge…</p></main>
+<div id="modal"><div class="card" id="mbody"></div></div>
+<div id="msg"></div>
+<script>
+'use strict';
+const OWNER='uniqueagri', REPO='my-mock-tests', BRANCH='examforge-v2';
+let registry={defaultMockId:'plant-breeding',mocks:[]};
+let Q={settings:{topic:'',totalTimeSec:1800,negativeMarkPerWrong:0.25,correctMarkPerRight:1},questions:[]};
+let SITE={},THEME={},THEME_CSS='',selectedId='',tab='mocks',filter='',page=0,PER=25;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',4000)}
+function slug(s){return String(s||'mock').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,45)||'mock'}
+function current(){return registry.mocks.find(m=>m.id===selectedId)}
+async function getText(path){const r=await fetch('data/'+path+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('Could not read data/'+path);return r.text()}
+async function loadRegistry(){
+ try{const r=await fetch('data/mocks.json?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('mocks.json not found');registry=await r.json();}
+ catch(e){registry={defaultMockId:'plant-breeding',mocks:[{id:'plant-breeding',title:'Plant Breeding',tag:'#PlantBreeding',file:'quiz-data.js',active:true}]};msg('Using starter mock registry. Publish to create mocks.json.')}
+ if(!Array.isArray(registry.mocks))registry.mocks=[];
+ selectedId=registry.defaultMockId||registry.mocks[0]?.id||'';
+}
+async function loadSelected(){
+ const m=current();if(!m){Q={settings:{topic:'',totalTimeSec:1800,negativeMarkPerWrong:0.25,correctMarkPerRight:1},questions:[]};return}
+ const raw=await getText(m.file);
+ Q=new Function(raw+';return quizData')();
+ if(!Q||!Array.isArray(Q.questions))throw Error('Question file format is invalid');
+}
+async function loadOther(){
+ try{SITE=new Function(await getText('site-config.js')+';return window.SITE')()||{};}catch(e){SITE={brand:'ExamForge',tagline:'',pageTitle:'ExamForge'};}
+ try{THEME_CSS=await getText('theme.css');THEME={};THEME_CSS.replace(/--([\w-]+):\s*(#[0-9a-fA-F]{3,8})/g,(_,k,v)=>THEME[k]=v);}catch(e){THEME_CSS='';THEME={};}
+}
+async function load(){await loadRegistry();await loadOther();try{await loadSelected()}catch(e){msg(e.message)}nav();render()}
+function nav(){
+ const tabs=[['mocks','My mocks'],['questions','Questions'],['settings','Settings'],['publish','Publish']];
+ $('nav').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';nav();render()">${l}</button>`).join('');
+}
+function render(){({mocks:rM,questions:rQ,settings:rS,publish:rP})[tab]()}
+function rM(){
+ $('main').innerHTML=`<div class="card"><div class="row"><div><b>Mock test library</b><div class="small">Each mock has its own question file and permanent URL.</div></div><button class="b g" onclick="newMock()">+ Create mock</button></div></div>`+
+ (registry.mocks.length?registry.mocks.map(m=>`<div class="card mock"><div><b>${esc(m.title)}</b> <span class="pill">${m.active?'Active':'Inactive'}</span><div class="small">ID: ${esc(m.id)} · File: ${esc(m.file)} · Link: ?id=${esc(m.id)}</div></div><div class="row" style="flex:0 0 auto"><button class="b" onclick="chooseMock('${esc(m.id)}')">${m.id===selectedId?'Selected':'Open'}</button><button class="b l" onclick="renameMock('${esc(m.id)}')">Rename</button><button class="b l" onclick="toggleMock('${esc(m.id)}')">${m.active?'Disable':'Enable'}</button></div></div>`).join(''):'<div class="card">No mocks registered yet. Create your first mock.</div>')+
+ `<div class="card"><b>Selected mock:</b> ${esc(current()?.title||'None')}<p class="small">The Questions and Settings tabs apply only to the selected mock.</p></div>`;
+}
+async function chooseMock(id){selectedId=id;try{await loadSelected();tab='mocks';nav();render();msg('Loaded '+current().title)}catch(e){msg('Could not load mock: '+e.message)}}
+function newMock(){
+ $('mbody').innerHTML=`<b>Create a new mock</b><label>Mock title</label><input id="newTitle" placeholder="e.g. Karnataka GK Mock 1"><label>URL ID (letters, numbers, hyphens)</label><input id="newId" placeholder="e.g. karnataka-gk-1"><p class="small">A separate question file will be created when you publish.</p><div class="row"><button class="b g" onclick="createMock()">Create</button><button class="b l" onclick="closeModal()">Cancel</button></div>`;
+ $('modal').style.display='block';$('newTitle').oninput=()=>{$('newId').value=slug($('newTitle').value)};
+}
+async function createMock(){
+ const title=$('newTitle').value.trim(),id=slug($('newId').value);
+ if(!title)return msg('Enter a title');if(registry.mocks.some(m=>m.id===id))return msg('That URL ID already exists');
+ const file='mock-'+id+'.js';
+ registry.mocks.push({id,title,tag:'#'+id.replace(/-/g,''),file,active:true});
+ selectedId=id;Q={settings:{topic:title,totalTimeSec:1800,negativeMarkPerWrong:0.25,correctMarkPerRight:1},questions:[]};
+ registry.defaultMockId=registry.defaultMockId||id;closeModal();tab='mocks';nav();render();msg('Mock created. Add questions, then publish.');
+}
+function closeModal(){$('modal').style.display='none'}
+function renameMock(id){const m=registry.mocks.find(x=>x.id===id);const v=prompt('New mock title:',m.title);if(v&&v.trim()){m.title=v.trim();if(id===selectedId)Q.settings.topic=Q.settings.topic||m.title;render()}}
+function toggleMock(id){const m=registry.mocks.find(x=>x.id===id);m.active=!m.active;if(!m.active&&registry.defaultMockId===id){registry.defaultMockId=registry.mocks.find(x=>x.active)?.id||''}render();msg('Status changed. Publish to apply.')}
+function rQ(){
+ const m=current();if(!m){$('main').innerHTML='<div class="card">Create or select a mock first.</div>';return}
+ const f=filter.toLowerCase(),list=Q.questions.map((q,i)=>[q,i]).filter(([q])=>!f||(String(q.text)+q.options.join(' ')).toLowerCase().includes(f));
+ const pages=Math.max(1,Math.ceil(list.length/PER));if(page>=pages)page=pages-1;
+ $('main').innerHTML=`<div class="card"><b>${esc(m.title)}</b><div class="row"><input id="sf" placeholder="Search ${Q.questions.length} questions…" value="${esc(filter)}"><button class="b" onclick="editQ(-1)">+ Add</button><button class="b l" onclick="importQ()">Import JSON</button></div><p class="small">${Q.questions.length} questions · changes are local until published</p></div>`+
+ (Q.questions.length?'':'<div class="card">No questions yet. Tap + Add or Import JSON.</div>')+
+ list.slice(page*PER,page*PER+PER).map(([q,i])=>`<div class="card q" onclick="editQ(${i})"><span class="n">${i+1}</span><div>${esc(String(q.text).replace(/<[^>]*>/g,' ').slice(0,180))}<br><small>✔ ${esc((q.options[q.correctIndex]||'').slice(0,80))}</small></div></div>`).join('')+
+ `<div class="row"><button class="b l" onclick="page--;render()" ${page<1?'disabled':''}>◀</button><span style="text-align:center">Page ${page+1}/${pages}</span><button class="b l" onclick="page++;render()" ${page>=pages-1?'disabled':''}>▶</button></div>`;
+ $('sf').oninput=e=>{filter=e.target.value;page=0;const p=e.target.selectionStart;rQ();$('sf').focus();$('sf').setSelectionRange(p,p)};
+}
+function editQ(i){
+ const q=i<0?{text:'',options:['','','',''],correctIndex:0,explanation:'',reference:''}:Q.questions[i];
+ $('mbody').innerHTML=`<b>${i<0?'New question':'Question '+(i+1)}</b><label>Question (HTML allowed)</label><textarea id="qt">${esc(q.text)}</textarea>${[0,1,2,3].map(k=>`<label>Option ${k+1}</label><input class="qo" value="${esc(q.options[k]||'')}">`).join('')}<label>Correct option</label><select id="qc">${[0,1,2,3].map(k=>`<option value="${k}" ${k===q.correctIndex?'selected':''}>Option ${k+1}</option>`).join('')}</select><label>Explanation</label><textarea id="qe">${esc(q.explanation||'')}</textarea><label>Reference (optional)</label><input id="qr" value="${esc(q.reference||'')}"><div class="row"><button class="b g" onclick="saveQ(${i})">Save</button><button class="b l" onclick="closeModal()">Cancel</button>${i>=0?`<button class="b r" onclick="deleteQ(${i})">Delete</button>`:''}</div>`;
+ $('modal').style.display='block';
+}
+function saveQ(i){
+ const q={text:$('qt').value,options:[...document.querySelectorAll('.qo')].map(x=>x.value),correctIndex:+$('qc').value,explanation:$('qe').value,reference:$('qr').value};
+ if(!q.text.trim()||q.options.some(x=>!x.trim()))return msg('Question and all four options are required');
+ if(i<0){q.originalNumber=Q.questions.length+1;Q.questions.push(q)}else Q.questions[i]={...Q.questions[i],...q};
+ closeModal();render();msg('Saved locally. Publish to save online.');
+}
+function deleteQ(i){if(confirm('Delete question '+(i+1)+'?')){Q.questions.splice(i,1);closeModal();render()}}
+function importQ(){
+ $('mbody').innerHTML=`<b>Import questions</b><p class="small">Paste a JSON array of question objects, or an object containing a questions array. Required fields: text, options (4), correctIndex.</p><textarea id="imp" style="min-height:220px" placeholder='[{"text":"Question","options":["A","B","C","D"],"correctIndex":0,"explanation":"..."}]'></textarea><div class="row"><button class="b g" onclick="doImport(false)">Append</button><button class="b r" onclick="doImport(true)">Replace all</button><button class="b l" onclick="closeModal()">Cancel</button></div>`;
+ $('modal').style.display='block';
+}
+function doImport(replace){
+ try{let a=JSON.parse($('imp').value);if(a.questions)a=a.questions;if(!Array.isArray(a)||a.some(q=>!q.text||!Array.isArray(q.options)||q.options.length!==4||q.correctIndex==null))throw Error('Check the JSON format and four options per question');if(replace&&!confirm('Replace all '+Q.questions.length+' questions?'))return;Q.questions=replace?a:Q.questions.concat(a);Q.questions.forEach((q,i)=>q.originalNumber=i+1);closeModal();render();msg(a.length+' questions imported');}catch(e){msg('Import failed: '+e.message)}
+}
+function rS(){
+ const s=Q.settings||{},m=current();
+ $('main').innerHTML=`<div class="card"><b>Selected mock settings</b><label>Mock title / topic</label><input id="topic" value="${esc(s.topic||m?.title||'')}"><label>Time limit (minutes)</label><input id="mins" type="number" min="1" value="${Math.round((s.totalTimeSec||1800)/60)}"><label>Marks per correct answer</label><input id="pos" type="number" step="0.25" value="${s.correctMarkPerRight??1}"><label>Negative marks per wrong answer</label><input id="neg" type="number" step="0.01" min="0" value="${s.negativeMarkPerWrong??0}"><button class="b g" onclick="saveSettings()">Apply mock settings</button></div>
+ <div class="card"><b>Website branding</b><label>Site name</label><input id="brand" value="${esc(SITE.brand||'ExamForge')}"><label>Tagline</label><input id="tagline" value="${esc(SITE.tagline||'')}"><label>Browser tab title</label><input id="pageTitle" value="${esc(SITE.pageTitle||'ExamForge')}"><button class="b g" onclick="saveBrand()">Apply branding</button></div>
+ <div class="card"><b>Theme colour</b><label>Primary colour</label><input id="primary" type="color" value="${THEME.primary||'#6a5af9'}"><button class="b g" onclick="THEME.primary=$('primary').value;msg('Theme colour applied locally')">Apply colour</button><p class="small">Theme changes are saved when you publish.</p></div>`;
+}
+function saveSettings(){Q.settings={...Q.settings,topic:$('topic').value,totalTimeSec:Math.max(60,Math.round(+$('mins').value*60)),correctMarkPerRight:+$('pos').value||1,negativeMarkPerWrong:+$('neg').value||0};const m=current();if(m)m.title=$('topic').value||m.title;msg('Mock settings applied locally')}
+function saveBrand(){SITE={brand:$('brand').value,tagline:$('tagline').value,pageTitle:$('pageTitle').value};msg('Branding applied locally')}
+function rP(){
+ const g=JSON.parse(localStorage.getItem('gh')||'{}');
+ $('main').innerHTML=`<div class="card"><b>Publish to GitHub</b><p class="small">This admin is locked to branch <b>${BRANCH}</b>. It will not publish to main. It saves the mock registry, the selected mock data, site branding and theme.</p><label>GitHub username</label><input id="g1" value="${esc(g.o||OWNER)}"><label>Repository</label><input id="g2" value="${esc(g.r||REPO)}"><label>Personal access token</label><input id="g3" type="password" value="${esc(g.t||'')}"><button class="b g" onclick="publish()">Publish selected mock + registry</button><p class="small">Use a fine-grained token with Contents: Read and write access for this repository. The token stays in this browser.</p></div>
+ <div class="card"><b>Selected mock link</b><p><code>https://${OWNER}.github.io/${REPO}/?id=${esc(selectedId)}</code></p><button class="b l" onclick="copyLink()">Copy link</button></div>
+ <div class="card"><b>Backup</b><button class="b l" onclick="downloadBackup()">Download selected mock JSON</button></div>`;
+}
+function copyLink(){const u=`https://${OWNER}.github.io/${REPO}/?id=${selectedId}`;navigator.clipboard?.writeText(u).then(()=>msg('Link copied')).catch(()=>msg(u))}
+function downloadBackup(){const blob=new Blob([JSON.stringify(Q,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=selectedId+'-backup.json';a.click();URL.revokeObjectURL(a.href)}
+const b64=s=>{const u=new TextEncoder().encode(s);let r='';for(let i=0;i<u.length;i+=8192)r+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(r)};
+async function putFile(path,content,g,H){
+ const u=`https://api.github.com/repos/${g.o}/${g.r}/contents/${path}`;
+ const cur=await fetch(u+'?ref='+BRANCH,{headers:H});let sha;if(cur.ok)sha=(await cur.json()).sha;else if(cur.status!==404)throw Error('Cannot read '+path);
+ const r=await fetch(u,{method:'PUT',headers:H,body:JSON.stringify({message:'ExamForge update '+path,content:b64(content),branch:BRANCH,sha})});
+ if(!r.ok)throw Error(path+': '+((await r.json()).message||r.status));
+}
+async function publish(){
+ const m=current();if(!m)return msg('Select or create a mock first');
+ const g={o:$('g1').value.trim(),r:$('g2').value.trim(),t:$('g3').value.trim()};
+ if(!g.o||!g.r||!g.t)return msg('Enter GitHub username, repository and token');
+ localStorage.setItem('gh',JSON.stringify(g));
+ const H={Authorization:'Bearer '+g.t,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+ try{
+  if(!m.file||!/^[a-zA-Z0-9_-]+\.js$/.test(m.file))throw Error('Invalid mock data filename');
+  const qfile='const quizData = '+JSON.stringify(Q,null,2)+';\n';
+  const registryText=JSON.stringify(registry,null,2)+'\n';
+  const siteText='window.SITE = '+JSON.stringify(SITE,null,2)+';\n';
+  let themeText=THEME_CSS;\n  if(THEME.primary){\n    if(/--primary\\s*:\\s*#[0-9a-fA-F]{3,8}/.test(themeText)) themeText=themeText.replace(/--primary\\s*:\\s*#[0-9a-fA-F]{3,8}/,'--primary: '+THEME.primary);\n    else themeText+='\\n:root { --primary: '+THEME.primary+'; }\\n';\n  }
+  await putFile('data/'+m.file,qfile,g,H);
+  await putFile('data/mocks.json',registryText,g,H);
+  await putFile('data/site-config.js',siteText,g,H);
+  await putFile('data/theme.css',themeText,g,H);
+  msg('Published successfully to '+BRANCH+'. Allow a minute for Pages to update.');
+ }catch(e){msg('Publish failed: '+e.message)}
+}
+load();
+</script>
+</body>
+</html>
