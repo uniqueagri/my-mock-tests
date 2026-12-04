@@ -256,7 +256,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Both statements are accurate definitions and implications of customer value.",
-      "text": "Statement-I: Customer Value is the difference between the total customer benefits and the total customer cost. Statement-II: A company can improve customer value by increasing benefits or reducing customer costs. Choose the correct answer.",
+      "text": "Statement-I: Customer Value is the difference between the total customer benefits and the total customer cost. \nStatement-II: A company can improve customer value by increasing benefits or reducing customer costs. Choose the correct answer.",
       "options": [
         "Both Statement-I and Statement-II are correct.",
         "Statement-I is incorrect but Statement-II is correct.",
@@ -360,7 +360,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Both are valid modern marketing propositions.",
-      "text": "Statement-I: Data-driven marketing enables organizations to understand customer behaviour and improve marketing effectiveness. Statement-II: Digital transformation, AI and sustainable marketing practices are becoming increasingly important for modern organizations, including agribusiness companies. Choose the correct answer.",
+      "text": "Statement-I: Data-driven marketing enables organizations to understand customer behaviour and improve marketing effectiveness. \nStatement-II: Digital transformation, AI and sustainable marketing practices are becoming increasingly important for modern organizations, including agribusiness companies. Choose the correct answer.",
       "options": [
         "Both Statement-I and Statement-II are incorrect.",
         "Statement-I is correct but Statement-II is incorrect.",
@@ -568,7 +568,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Rural markets require cultural understanding and physical infrastructure for success.",
-      "text": "Statement-I: Effective rural marketing requires understanding local culture, language and purchasing behaviour. Statement-II: Rural infrastructure, distribution network and extension activities significantly influence marketing success in rural areas. Choose the correct answer.",
+      "text": "Statement-I: Effective rural marketing requires understanding local culture, language and purchasing behaviour. \nStatement-II: Rural infrastructure, distribution network and extension activities significantly influence marketing success in rural areas. Choose the correct answer.",
       "options": [
         "Statement-I is incorrect but Statement-II is correct.",
         "Both Statement-I and Statement-II are incorrect.",
@@ -620,7 +620,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Real-time analytics and AI personalization are key features of digital marketing.",
-      "text": "Statement-I: Digital marketing enables businesses to measure campaign performance in real time using analytics. Statement-II: Artificial Intelligence can be used to personalize customer experiences and improve marketing effectiveness. Choose the correct answer.",
+      "text": "Statement-I: Digital marketing enables businesses to measure campaign performance in real time using analytics. \nStatement-II: Artificial Intelligence can be used to personalize customer experiences and improve marketing effectiveness. Choose the correct answer.",
       "options": [
         "Statement-I is correct but Statement-II is incorrect.",
         "Both Statement-I and Statement-II are correct.",
@@ -802,7 +802,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "High satisfaction fosters loyalty, leading to repeat purchases and recommendations.",
-      "text": "Statement-I: Customer Satisfaction leads to Customer Loyalty. Statement-II: Customer Loyalty generally results in repeat purchases and positive word-of-mouth. Choose the correct answer.",
+      "text": "Statement-I: Customer Satisfaction leads to Customer Loyalty. \nStatement-II: Customer Loyalty generally results in repeat purchases and positive word-of-mouth. Choose the correct answer.",
       "options": [
         "Both Statement-I and Statement-II are incorrect.",
         "Statement-I is correct but Statement-II is incorrect.",
@@ -945,7 +945,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Government policies shape the macro-environment, and stability is needed for investment.",
-      "text": "Statement-I: Government policies relating to agriculture, infrastructure and rural development significantly influence marketing opportunities in India. Statement-II: A stable business environment generally encourages investment, innovation and long-term business growth. Choose the correct answer.",
+      "text": "Statement-I: Government policies relating to agriculture, infrastructure and rural development significantly influence marketing opportunities in India. \nStatement-II: A stable business environment generally encourages investment, innovation and long-term business growth. Choose the correct answer.",
       "options": [
         "Statement-I is incorrect but Statement-II is correct.",
         "Both Statement-I and Statement-II are correct.",
