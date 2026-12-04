@@ -1,12 +1,12 @@
 {
-  "defaultMockId": "plant-breeding",
+  "defaultMockId": "test-demo",
   "mocks": [
     {
       "id": "plant-breeding",
       "title": "Plant Breeding",
       "tag": "#PlantBreeding",
       "file": "quiz-data.js",
-      "active": true
+      "active": false
     },
     {
       "id": "test-demo",
