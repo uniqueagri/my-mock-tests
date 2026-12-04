@@ -1,4 +1,3 @@
-
 /* ExamForge mock loader
    Put this file at: data/mock-loader.js
    Reads ?id=... from the URL, finds the mock in data/mocks.json,
