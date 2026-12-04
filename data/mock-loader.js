@@ -1,7 +1,27 @@
 /* ExamForge mock loader
-   Put this file at: data/mock-loader.js
-   Reads ?id=... from the URL, finds the mock in data/mocks.json,
-   loads its question file (data/mock-xxxx.js) and returns a Promise. */
+   Put this file at: data/mock-loader.js */
+
+/* Late-event fix: index.html starts its main code only AFTER the mock loads,
+   by which time DOMContentLoaded / load have already fired. */
+(function () {
+  var docAdd = document.addEventListener.bind(document);
+  document.addEventListener = function (type, fn, opts) {
+    if (type === 'DOMContentLoaded' && document.readyState !== 'loading' && typeof fn === 'function') {
+      setTimeout(function () { try { fn.call(document, new Event('DOMContentLoaded')); } catch (e) { console.error(e); } }, 0);
+      return;
+    }
+    return docAdd(type, fn, opts);
+  };
+  var winAdd = window.addEventListener.bind(window);
+  window.addEventListener = function (type, fn, opts) {
+    if (type === 'load' && document.readyState === 'complete' && typeof fn === 'function') {
+      setTimeout(function () { try { fn.call(window, new Event('load')); } catch (e) { console.error(e); } }, 0);
+      return;
+    }
+    return winAdd(type, fn, opts);
+  };
+})();
+
 (function () {
   function showError(text) {
     var d = document.createElement('div');
@@ -29,7 +49,6 @@
         return r.json();
       })
       .catch(function () {
-        // Fallback for older setups without a registry
         return { defaultMockId: 'plant-breeding', mocks: [{ id: 'plant-breeding', title: 'Plant Breeding', file: 'quiz-data.js', active: true }] };
       })
       .then(function (reg) {
