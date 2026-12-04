@@ -74,7 +74,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Allard and Bradshaw: G × E interaction (Genotype × Environment). Hull: Recurrent Selection for SCA (Specific Combining Ability). Harlan and Pope: Backcross method (1922). Hopkins: Ear to row method (Progeny selection, 1908). G × E interaction: Important for variety stability testing. SCA: Due to genes with dominance/epistatic effects. Backcross: For transferring oligogenic traits. Ear to row: Used in maize improvement.",
-      "text": "Match the following scientists with their contributions: a. Allard and Bradshaw, b. Hull, c. Harlan and Pope, d. Hopkins. i. Backcross method, ii. G × E interaction, iii. Recurrent Selection for SCA, iv. Ear to row method.",
+      "text": "Match the following scientists with their contributions: \na. Allard and Bradshaw     i. Backcross method\nb. Hull                                 ii. G × E interaction\nc. Harlan and Pope          iii. Recurrent Selection for SCA\nd. Hopkins.                         iv. Ear to row method.",
       "options": [
         "a-ii, b-iii, c-i, d-iv",
         "a-iii, b-ii, c-i, d-iv",
@@ -139,7 +139,7 @@ const quizData = {
     {
       "reference": "",
       "explanation": "Self-pollinated species do not exhibit inbreeding depression because deleterious recessive alleles have been eliminated over generations through purging. This is the correct explanation. Inbreeding depression: Inferiority of hybrids due to inbreeding Seen in cross-pollinated species. Self-pollinated species: No inbreeding depression. Reason: Elimination of recessive alleles.",
-      "text": "Assertion (A): Self-pollinated species do not exhibit inbreeding depression. Reason (R): Self-pollinated species have eliminated deleterious recessive alleles through purging over generations.",
+      "text": "Assertion (A): Self-pollinated species do not exhibit inbreeding depression. \nReason (R): Self-pollinated species have eliminated deleterious recessive alleles through purging over generations.",
       "options": [
         "Both (A) and (R) are true and (R) is the correct explanation of (A)",
         "Both (A) and (R) are true but (R) is not the correct explanation of (A)",
