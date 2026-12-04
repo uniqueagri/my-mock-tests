@@ -1,5 +1,5 @@
 window.SITE = {
-  "brand": "ExamForge",
+  "brand": "Agri Exam Master",
   "tagline": "",
-  "pageTitle": "ExamForge"
+  "pageTitle": "Agri Exam Master"
 };
