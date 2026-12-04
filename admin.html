@@ -152,7 +152,11 @@ async function publish(){
   const qfile='const quizData = '+JSON.stringify(Q,null,2)+';\n';
   const registryText=JSON.stringify(registry,null,2)+'\n';
   const siteText='window.SITE = '+JSON.stringify(SITE,null,2)+';\n';
-  let themeText=THEME_CSS;\n  if(THEME.primary){\n    if(/--primary\\s*:\\s*#[0-9a-fA-F]{3,8}/.test(themeText)) themeText=themeText.replace(/--primary\\s*:\\s*#[0-9a-fA-F]{3,8}/,'--primary: '+THEME.primary);\n    else themeText+='\\n:root { --primary: '+THEME.primary+'; }\\n';\n  }
+  let themeText=THEME_CSS;
+if(THEME.primary){
+  if(/--primary\s*:\s*#[0-9a-fA-F]{3,8}/.test(themeText)) themeText=themeText.replace(/--primary\s*:\s*#[0-9a-fA-F]{3,8}/,'--primary: '+THEME.primary);
+  else themeText+='\n:root { --primary: '+THEME.primary+'; }\n';
+}
   await putFile('data/'+m.file,qfile,g,H);
   await putFile('data/mocks.json',registryText,g,H);
   await putFile('data/site-config.js',siteText,g,H);
